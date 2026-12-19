@@ -6,19 +6,16 @@ import {
   ArrowUpRight,
   ArrowRight,
   ArrowLeft,
-  ChevronLeft,
   ChevronRight,
   Globe2,
   Menu,
   X,
-  Play,
   Bookmark,
   Check,
   Lock,
   Layers3,
   Copy,
   Search,
-  Pause,
   Camera,
   LogOut,
   CheckCircle2,
@@ -26,7 +23,19 @@ import {
   GraduationCap,
   RotateCcw,
 } from "lucide-react";
-import "@fontsource-variable/manrope";
+import "@fontsource-variable/inter";
+import Reel from "./Reel.jsx";
+import {
+  UsersRound,
+  Compass,
+  Shapes,
+  MessagesSquare,
+  LayoutGrid,
+  BookOpen,
+  ChevronDown,
+  Image,
+  Wallet,
+} from "lucide-react";
 import "./style.css";
 
 const [, code, section = "", param = "0", step = "0"] =
@@ -38,12 +47,18 @@ const t = (ru, eng) => (en ? eng : ru);
 const url = (p) => "/" + lang + "/" + p;
 const go = (p) => location.assign(url(p));
 const img = (id) =>
-  String(id).startsWith("data:") ? id : "/pattern" + (Number(id) || 0) + ".svg";
+  String(id).startsWith("data:")
+    ? id
+    : id === "hero"
+      ? "/moon.webp"
+      : Number(id) < 4
+        ? "/frame" + id + ".webp"
+        : "/pattern" + id + ".svg";
 const get = (i) => courses.find((c) => c.id === i);
 const tr = (v) => v?.[en] || v?.[1 - en] || "";
 const nav = {
   courses: t("Курсы", "Courses"),
-  roadmap: "Roadmap",
+  roadmap: t("Программа", "Roadmap"),
   templates: t("Шаблоны", "Templates"),
   community: t("Сообщество", "Community"),
   pricing: t("Тарифы", "Pricing"),
@@ -53,7 +68,6 @@ const login = t("Войти", "Log in"),
   profile = t("Профиль", "Profile"),
   start = t("Начать бесплатно", "Start for free"),
   all = t("Все", "All"),
-  min = t("мин", "min"),
   save = t("Сохранить", "Save"),
   admin = t("Управление", "Dashboard");
 const next = () => {
@@ -147,12 +161,13 @@ function App() {
       {state && (
         <>
           <Header />
-          <main>
+          <main className={section || "home"}>
             <Page />
           </main>
           <footer>
             <Brand />
-            <span>© Academy · </span>
+            <span>© Academy</span>
+            <a href={url("community")}>{nav.community}</a>
             <a href={url("pricing")}>{nav.pricing}</a>
           </footer>
         </>
@@ -168,7 +183,7 @@ function App() {
 function Brand() {
   return (
     <a className="brand" href={url("")}>
-      <img width="39" src="/logo.svg" alt="" />
+      <img width="34" src="/logo.svg" alt="" />
       Academy
     </a>
   );
@@ -179,6 +194,9 @@ function Header() {
     <header>
       <Brand />
       <nav className={open ? "open" : ""}>
+        <a href={url("")} className={!section ? "active" : ""}>
+          {t("Главная", "Home")}
+        </a>
         {Object.entries(nav).map(([p, label]) => (
           <a key={p} className={p === section ? "active" : ""} href={url(p)}>
             {label}
@@ -197,7 +215,8 @@ function Header() {
             (en ? "ru" : "en") +
             "/" +
             location.pathname.split("/").slice(2).join("/") +
-            location.search
+            location.search +
+            location.hash
           }
         >
           <Globe2 size={17} />
@@ -212,7 +231,7 @@ function Header() {
             <a className="desktop" href={url("login")}>
               {login}
             </a>
-            <a className="btn white" href={url("signup")}>
+            <a className="btn primary" href={url("signup")}>
               {signup}
             </a>
           </>
@@ -230,89 +249,61 @@ function Header() {
   );
 }
 function Home() {
-  const [paused, pause] = useState(false),
-    [art, change] = useState(0);
+  const nextCourse = courses.find(
+    (c) => c.published && !c.locked && progress(c.id) < c.lessons.length,
+  );
+  const target = nextCourse
+    ? "course/" +
+      nextCourse.id +
+      "/" +
+      nextCourse.lessons.findIndex((_, j) => !done(nextCourse.id, j))
+    : me
+      ? "roadmap"
+      : "signup";
   return (
     <>
-      <section className="hero">
-        <div className="visual">
-          <Art kind={art} large paused={paused} />
-        </div>
-        <div className="copy">
-          <div className="eyebrow">
-            <i />
-            {t("ОНЛАЙН-АКАДЕМИЯ", "ONLINE ACADEMY")}
-          </div>
-          <h1>
-            {en ? (
-              <>
-                Become an
-                <br />
-                <em>AI creator</em>
-              </>
-            ) : (
-              <>
-                Стань
-                <br />
-                <em>AI-креатором</em>
-              </>
-            )}
-          </h1>
-          <p>
-            {t(
-              "Освой генерацию изображений, видео и визуальных эффектов с помощью нейросетей.",
-              "Master image generation, video and visual effects with AI.",
-            )}
-          </p>
-          <div className="row actions">
-            <a className="btn orange" href={url(me ? "profile" : "signup")}>
-              {me ? t("Моё обучение", "My learning") : start}
-              <ArrowRight size={19} />
-            </a>
-            <a className="btn glass" href={url("roadmap")}>
-              <Icon />
-              {t("Программа", "Roadmap")}
-            </a>
-          </div>
-        </div>
-        <div className="slider">
-          {[0, 1, 2].map((n) => (
-            <button
-              key={n}
-              aria-label={t("Визуал ", "Visual ") + (n + 1)}
-              aria-pressed={art === n}
-              onClick={() => change(n)}
-            />
-          ))}
-          <button
-            className="circle glass"
-            aria-label={paused ? t("Запустить", "Play") : t("Пауза", "Pause")}
-            onClick={() => pause(!paused)}
-          >
-            {paused ? <Play size={15} /> : <Pause size={15} />}
-          </button>
-        </div>
+      <section className="lead">
+        <h1>
+          {en ? (
+            <>
+              Create <em>AI videos</em> from scratch
+            </>
+          ) : (
+            <>
+              Создавай <em>AI-видео</em> с нуля
+            </>
+          )}
+        </h1>
+        <p>
+          {t(
+            "От первого промпта до готового фильма. Освой генерацию кадров, движение камеры и монтаж.",
+            "From your first prompt to a finished film. Master image generation, camera movement and editing.",
+          )}
+        </p>
+        <a className="btn primary" href={url(target)}>
+          {me
+            ? nextCourse
+              ? t("Продолжить обучение", "Continue learning")
+              : t("Открыть программу", "Explore roadmap")
+            : start}{" "}
+          <ArrowRight size={19} />
+        </a>
       </section>
-      <div className="between heading">
-        <h2>{t("Путь обучения", "Learning path")}</h2>
-        <a className="muted" href={url("roadmap")}>
-          {t("Весь roadmap", "Full roadmap")} <ArrowUpRight size={18} />
+      <Reel t={t} />
+      <div className="heading between">
+        <h2>{t("Программа обучения", "Learning path")}</h2>
+        <a href={url("roadmap")}>
+          {t("Все этапы", "View roadmap")}
+          <ArrowUpRight size={17} />
         </a>
       </div>
       <div className="stages">
         {data.stages.map((s, i) => (
-          <a
-            key={i}
-            className={"stage tone" + i}
-            href={url("roadmap#stage" + i)}
-          >
-            <div className="between">
-              <Icon n={i} />
-              <small>
-                {t("ЭТАП", "STAGE")} 0{i + 1}
-              </small>
+          <a className="stage" key={s.id} href={url("roadmap#stage" + i)}>
+            <div>
+              <Art kind={i} />
+              <span>0{i + 1}</span>
             </div>
-            <Art kind={i} paused={paused} />
             <h3>
               {s[lang]}
               <ArrowUpRight size={18} />
@@ -320,29 +311,44 @@ function Home() {
           </a>
         ))}
       </div>
-      <div className="grid links">
-        {["courses", "templates", "community"].map((k, i) => (
-          <a className="panel" key={k} href={url(k)}>
-            <Icon n={i ? 3 + i : 0} />
-            <h3>{nav[k]}</h3>
-            <p>
-              {
-                [
-                  t(
-                    "Выбирай курсы по этапам обучения.",
-                    "Browse courses by stage.",
-                  ),
-                  t(
-                    "Адаптируй промпты под свои проекты.",
-                    "Adapt prompts to your projects.",
-                  ),
-                  t(
-                    "Делись работами и обсуждай идеи.",
-                    "Share work and discuss ideas.",
-                  ),
-                ][i]
-              }
-            </p>
+      {courses.some((c) => c.published) && (
+        <>
+          <div className="heading between">
+            <h2>{t("Новые курсы", "Latest courses")}</h2>
+            <a href={url("courses")}>
+              {nav.courses}
+              <ArrowRight />
+            </a>
+          </div>
+          <div className="grid">
+            {courses
+              .filter((c) => c.published)
+              .slice(-3)
+              .reverse()
+              .map((c) => (
+                <Card key={c.id} i={c.id} />
+              ))}
+          </div>
+        </>
+      )}
+      <div className="extras">
+        {["templates", "community"].map((key, i) => (
+          <a key={key} href={url(key)}>
+            <Icon n={i + 4} />
+            <div>
+              <h3>{nav[key]}</h3>
+              <p>
+                {i
+                  ? t(
+                      "Покажи работу и получи обратную связь.",
+                      "Share your work and get feedback.",
+                    )
+                  : t(
+                      "Сохрани промпт для следующего проекта.",
+                      "Save a prompt for your next project.",
+                    )}
+              </p>
+            </div>
             <ArrowRight />
           </a>
         ))}
@@ -353,12 +359,12 @@ function Home() {
 function Empty({ label }) {
   return (
     <div className="panel empty">
-      <Icon n={3} />
+      <Icon n={section === "templates" ? 4 : 0} />
       <h3>{label}</h3>
       {me?.admin ? (
         <a href={url("admin")}>{admin} →</a>
       ) : (
-        <a href={url("community")}>{nav.community} →</a>
+        <a href={url("roadmap")}>{nav.roadmap} →</a>
       )}
     </div>
   );
@@ -371,7 +377,7 @@ function Card({ i }) {
     <article>
       <a href={url("course/" + i)}>
         <div className={"cover tone" + c.stage}>
-          <Art kind={c.stage} paused />
+          <Art kind={c.stage} />
           <span>{data.stages[c.stage][lang]}</span>
         </div>
         <h3>{tr(c.title)}</h3>
@@ -413,6 +419,17 @@ function Library() {
   return (
     <>
       <Title label={nav[section]} />
+      <p>
+        {templates
+          ? t(
+              "Промпты из уроков для твоих проектов.",
+              "Prompts from lessons for your projects.",
+            )
+          : t(
+              "Выбери этап или найди курс по названию.",
+              "Explore a stage or search courses by name.",
+            )}
+      </p>
       <div className="between filters">
         <div className="row">
           {[all, ...data.stages.map((s) => s[lang])].map((s, n) => (
@@ -428,6 +445,7 @@ function Library() {
         <label className="search">
           <Search size={18} />
           <input
+            aria-label={t("Поиск", "Search")}
             type="search"
             placeholder={t("Поиск", "Search")}
             value={q}
@@ -457,18 +475,32 @@ function Library() {
           ),
         )}
       </div>
-      {!list.length && (
-        <Empty
-          label={
-            q || filter !== -1
-              ? t("Ничего не найдено", "No matches")
-              : t(
-                  "Здесь появятся новые материалы",
-                  "New materials will appear here",
-                )
-          }
-        />
-      )}
+      {!list.length &&
+        (q || filter !== -1 ? (
+          <div className="empty panel">
+            <h3>{t("Ничего не найдено", "No matches")}</h3>
+            <button
+              className="chip reset"
+              onClick={() => {
+                query("");
+                choose(-1);
+              }}
+            >
+              {t("Сбросить фильтры", "Reset filters")}
+            </button>
+          </div>
+        ) : (
+          <Empty
+            label={
+              templates
+                ? t(
+                    "Здесь появятся шаблоны из уроков",
+                    "Lesson templates will appear here",
+                  )
+                : t("Курсы готовятся к публикации", "Courses coming soon")
+            }
+          />
+        ))}
     </>
   );
 }
@@ -491,7 +523,7 @@ function Roadmap() {
   }, []);
   return (
     <>
-      <Title label="Roadmap" />
+      <Title label={t("Программа обучения", "Learning path")} />
       <p>
         {courses.length
           ? t("Пройдено уроков", "Lessons complete") +
@@ -501,35 +533,49 @@ function Roadmap() {
             courses.reduce((n, c) => n + c.lessons.length, 0)
           : t("Программа обучения · 4 этапа", "Learning path · 4 stages")}
       </p>
-      <div className="timeline">
-        {data.stages.map((s) => (
-          <section
-            className={"panel tone" + s.id}
-            id={"stage" + s.id}
-            key={s.id}
-          >
-            <Art kind={s.id} />
-            <div>
-              <small>
-                {t("ЭТАП", "STAGE")} 0{s.id + 1}
-              </small>
-              <h2>{s[lang]}</h2>
-              {courses
-                .filter((c) => c.stage === s.id)
-                .map((c) => (
-                  <a key={c.id} className="step" href={url("course/" + c.id)}>
-                    {c.locked ? <Lock /> : <ChevronRight />}
-                    {tr(c.title)} · {progress(c.id)}/{c.lessons.length}
-                  </a>
-                ))}
-              {!courses.some((c) => c.stage === s.id) && (
-                <p>
-                  {t("Курсы готовятся к публикации", "Courses coming soon")}
-                </p>
-              )}
-            </div>
-          </section>
-        ))}
+      <div className="road">
+        <div className="rail">
+          {data.stages.map((s) => (
+            <a key={s.id} href={"#stage" + s.id}>
+              <Icon n={s.id} />
+              {s[lang]}
+            </a>
+          ))}
+          <a href={url("courses")}>
+            {nav.courses}
+            <ArrowRight size={16} />
+          </a>
+        </div>
+        <div className="timeline">
+          {data.stages.map((s) => (
+            <section
+              className={"panel tone" + s.id}
+              id={"stage" + s.id}
+              key={s.id}
+            >
+              <Art kind={s.id} />
+              <div>
+                <small>
+                  {t("ЭТАП", "STAGE")} 0{s.id + 1}
+                </small>
+                <h2>{s[lang]}</h2>
+                {courses
+                  .filter((c) => c.stage === s.id)
+                  .map((c) => (
+                    <a key={c.id} className="step" href={url("course/" + c.id)}>
+                      {c.locked ? <Lock /> : <ChevronRight />}
+                      {tr(c.title)} · {progress(c.id)}/{c.lessons.length}
+                    </a>
+                  ))}
+                {!courses.some((c) => c.stage === s.id) && (
+                  <p>
+                    {t("Курсы готовятся к публикации", "Courses coming soon")}
+                  </p>
+                )}
+              </div>
+            </section>
+          ))}
+        </div>
       </div>
     </>
   );
@@ -550,9 +596,14 @@ function Course() {
       </a>
       <div className="split">
         <aside className="panel">
-          <Art kind={c.stage} paused />
+          <Art kind={c.stage} />
           <h3>{tr(c.title)}</h3>
           <p>{tr(c.goal)}</p>
+          <progress
+            aria-label={t("Прогресс", "Progress")}
+            value={progress(i)}
+            max={c.lessons.length}
+          />
           <div className="meta">
             {progress(i)}/{c.lessons.length}
           </div>
@@ -585,7 +636,7 @@ function Course() {
                   .map((p) => p.name)
                   .join(", ") || t("по запросу", "request")}
               </p>
-              <a className="btn orange" href={url("pricing")}>
+              <a className="btn primary" href={url("pricing")}>
                 {nav.pricing}
               </a>
             </div>
@@ -597,6 +648,57 @@ function Course() {
     </>
   );
 }
+function LessonVideo({ src, title }) {
+  let link;
+  try {
+    link = new URL(src);
+  } catch {
+    return null;
+  }
+  if (link.protocol !== "https:") return null;
+  const host = link.hostname.replace(/^(www\.|m\.)/, "");
+  const parts = link.pathname.split("/").filter(Boolean);
+  let embed;
+  if (["youtube.com", "youtu.be", "youtube-nocookie.com"].includes(host)) {
+    const id =
+      host === "youtu.be"
+        ? parts[0]
+        : parts[0] === "watch"
+          ? link.searchParams.get("v")
+          : parts[1];
+    if (/^[\w-]{11}$/.test(id || ""))
+      embed = "https://www.youtube-nocookie.com/embed/" + id;
+  }
+  if (
+    ["vimeo.com", "player.vimeo.com"].includes(host) &&
+    /^\d+$/.test(parts.at(-1))
+  )
+    embed = "https://player.vimeo.com/video/" + parts.at(-1);
+  return (
+    <div className="lessonVideo">
+      {embed ? (
+        <iframe
+          title={title}
+          src={embed}
+          allow="fullscreen; picture-in-picture"
+          allowFullScreen
+        />
+      ) : /\.(mp4|webm)$/i.test(link.pathname) ? (
+        <video
+          src={src}
+          controls
+          playsInline
+          preload="metadata"
+          aria-label={title}
+        />
+      ) : null}
+      <a href={src} target="_blank" rel="noreferrer">
+        {t("Открыть видео отдельно", "Open video in new tab")}
+        <ArrowUpRight size={16} />
+      </a>
+    </div>
+  );
+}
 function Lesson({ i, j, l }) {
   const existing = me?.work[i + "-" + j];
   const [note, write] = useState(existing?.note ?? tr(l.prompt));
@@ -606,7 +708,7 @@ function Lesson({ i, j, l }) {
   }, []);
   async function record(complete) {
     if (!me) {
-      sessionStorage.setItem("draft" + i + j, note);
+      sessionStorage.setItem("draft:" + i + ":" + j, note);
       gate();
       return;
     }
@@ -618,7 +720,7 @@ function Lesson({ i, j, l }) {
         done: complete || !!existing?.done,
       })
     ) {
-      sessionStorage.removeItem("draft" + i + j);
+      sessionStorage.removeItem("draft:" + i + ":" + j);
       if (complete)
         go(
           j === get(i).lessons.length - 1
@@ -629,7 +731,7 @@ function Lesson({ i, j, l }) {
     }
   }
   useEffect(() => {
-    const draft = sessionStorage.getItem("draft" + i + j);
+    const draft = sessionStorage.getItem("draft:" + i + ":" + j);
     if (draft) write(draft);
   }, []);
   return (
@@ -638,17 +740,7 @@ function Lesson({ i, j, l }) {
         {t("Урок", "Lesson")} {j + 1} / {get(i).lessons.length}
       </small>
       <h2>{tr(l.title)}</h2>
-      {tr(l.video) && (
-        <a
-          className="btn glass"
-          href={tr(l.video)}
-          target="_blank"
-          rel="noreferrer"
-        >
-          <Play />
-          {t("Открыть видео", "Watch video")}
-        </a>
-      )}
+      {tr(l.video) && <LessonVideo src={tr(l.video)} title={tr(l.title)} />}
       <p>{tr(l.guide)}</p>
       {tr(l.task) && (
         <>
@@ -658,7 +750,11 @@ function Lesson({ i, j, l }) {
       )}
       <div className="panel" id="prompt">
         <div className="between">
-          <strong>{t("Шаблон и заметки", "Template and notes")}</strong>
+          <strong>
+            {tr(l.prompt)
+              ? t("Шаблон и заметки", "Template and notes")
+              : t("Мои заметки", "My notes")}
+          </strong>
           <button onClick={() => write(tr(l.prompt))}>
             <RotateCcw size={17} />
             {t("Сбросить", "Reset")}
@@ -692,7 +788,7 @@ function Lesson({ i, j, l }) {
         </div>
       </div>
       <div className="row">
-        <button className="btn orange" onClick={() => record(true)}>
+        <button className="btn primary" onClick={() => record(true)}>
           <Check size={18} />
           {j === get(i).lessons.length - 1
             ? t("Завершить урок", "Complete lesson")
@@ -718,6 +814,9 @@ function Auth() {
   if (me) return <Profile />;
   return (
     <div className="auth">
+      <div className="authArt">
+        <img src="/moon.webp" alt="" />
+      </div>
       <form
         className="panel"
         onSubmit={async (e) => {
@@ -755,7 +854,7 @@ function Auth() {
             required
           />
         </label>
-        <button className="btn orange">
+        <button className="btn primary">
           {sign ? t("Создать аккаунт", "Create account") : login}
           <ArrowRight />
         </button>
@@ -794,8 +893,17 @@ function Pricing() {
         {data.plans.map((p) => (
           <div key={p.id} className={"panel " + (p.id === 1 ? "hot" : "")}>
             <h2>{p.name}</h2>
+            <p>
+              {
+                [
+                  t("Знакомство с платформой", "Explore the academy"),
+                  t("Для регулярной практики", "For regular practice"),
+                  t("Полная программа", "The complete path"),
+                ][p.id]
+              }
+            </p>
             <h3>
-              {p.price} {t("USD", "USD")}{" "}
+              ${p.price}
               <small>/ {t("30 дней", "30 days")}</small>
             </h3>
             <p>
@@ -803,7 +911,7 @@ function Pricing() {
               {t("Закладки", "Bookmarks")} · {p.saves}
             </p>
             <button
-              className={"btn " + (p.id === 1 ? "orange" : "white")}
+              className={"btn " + (p.id === 1 ? "primary" : "white")}
               disabled={me && (me.plan === p.id || me.request != null)}
               onClick={() =>
                 !me ? gate("pricing") : api("request", { plan: p.id })
@@ -965,7 +1073,7 @@ function Profile() {
               </div>
             </div>
           ))}
-          <button className="btn orange">{save}</button>
+          <button className="btn primary">{save}</button>
         </form>
       )}
       <div className="panel between">
@@ -1028,141 +1136,163 @@ function Profile() {
 function Admin() {
   return (
     <>
-      <Title label={admin} />
-      <div className="grid metrics">
+      <aside className="rail">
         {[
-          [t("Участники", "Members"), data.members.length, 5],
-          [
-            t("Опубликовано курсов", "Published courses"),
-            courses.filter((c) => c.published).length,
-            0,
-          ],
-          [
-            t("Заявки на тариф", "Plan requests"),
-            data.members.filter((m) => m.request != null).length,
-            3,
-          ],
-        ].map(([name, total, n]) => (
-          <a
-            key={n}
-            href={n === 0 ? "#content" : "#members"}
-            className={"panel tone" + n}
-          >
-            <div className="between">
-              {name}
-              <Icon n={n} />
-            </div>
-            <h2>{total}</h2>
+          [LayoutGrid, admin, "overview"],
+          [BookOpen, nav.courses, "content"],
+          [Compass, nav.roadmap, "map"],
+          [Wallet, nav.pricing, "plans"],
+          [UsersRound, t("Ученики", "Students"), "members"],
+        ].map(([I, name, id]) => (
+          <a key={id} href={"#" + id}>
+            <I size={17} />
+            {name}
           </a>
         ))}
-      </div>
-      <Editor />
-      <h2 id="plans">{nav.pricing}</h2>
-      <div className="grid">
-        {data.plans.map((p) => (
-          <form
-            className="panel"
-            key={p.id}
-            onSubmit={async (e) => {
-              e.preventDefault();
-              const b = { id: p.id };
-              for (const [k, v] of new FormData(e.target)) b[k] = Number(v);
-              if (await api("plan", b)) notify(t("Сохранено", "Saved"));
-            }}
-          >
-            <h2>{p.name}</h2>
-            {Object.entries({
-              price: t("Цена, USD", "Price, USD"),
-              courses: t("Этапы", "Stages"),
-              saves: t("Закладки", "Bookmarks"),
-            }).map(([k, s]) => (
-              <label key={k}>
-                {s}
-                <input
-                  type="number"
-                  required
-                  name={k}
-                  min={k === "price" ? 0 : 1}
-                  max={k === "price" ? 999999 : k === "courses" ? 4 : 1000}
-                  readOnly={!p.id && k === "price"}
-                  defaultValue={p[k]}
-                />
-              </label>
-            ))}
-            <button className="chip">{save}</button>
-          </form>
+        <a href={url("community")}>
+          <MessagesSquare size={17} />
+          {t("Модерация", "Moderation")}
+        </a>
+      </aside>
+      <div className="workspace" id="overview">
+        <Title label={admin} />
+        <div className="grid metrics">
+          {[
+            [t("Участники", "Members"), data.members.length, 5],
+            [
+              t("Опубликовано курсов", "Published courses"),
+              courses.filter((c) => c.published).length,
+              0,
+            ],
+            [
+              t("Заявки на тариф", "Plan requests"),
+              data.members.filter((m) => m.request != null).length,
+              3,
+            ],
+          ].map(([name, total, n]) => (
+            <a
+              key={n}
+              href={n === 0 ? "#content" : "#members"}
+              className={"panel tone" + n}
+            >
+              <div className="between">
+                {name}
+                <Icon n={n} />
+              </div>
+              <h2>{total}</h2>
+            </a>
+          ))}
+        </div>
+        <Editor />
+        <h2 id="plans">{nav.pricing}</h2>
+        <div className="grid">
+          {data.plans.map((p) => (
+            <form
+              className="panel"
+              key={p.id}
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const b = { id: p.id };
+                for (const [k, v] of new FormData(e.target)) b[k] = Number(v);
+                if (await api("plan", b)) notify(t("Сохранено", "Saved"));
+              }}
+            >
+              <h2>{p.name}</h2>
+              {Object.entries({
+                price: t("Цена, USD", "Price, USD"),
+                courses: t("Этапы", "Stages"),
+                saves: t("Закладки", "Bookmarks"),
+              }).map(([k, s]) => (
+                <label key={k}>
+                  {s}
+                  <input
+                    type="number"
+                    required
+                    name={k}
+                    min={k === "price" ? 0 : 1}
+                    max={k === "price" ? 999999 : k === "courses" ? 4 : 1000}
+                    readOnly={!p.id && k === "price"}
+                    defaultValue={p[k]}
+                  />
+                </label>
+              ))}
+              <button className="chip">{save}</button>
+            </form>
+          ))}
+        </div>
+        <h2 id="members">
+          {t("Ученики", "Students")} · {data.members.length}
+        </h2>
+        {data.members.map((m) => (
+          <div className="between panel" key={m.id}>
+            <div>
+              {m.name} · {m.email}
+              <p>{data.plans[m.expires > Date.now() ? m.plan : 0].name}</p>
+            </div>
+            <form
+              className="row"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (
+                  confirm(
+                    t(
+                      "Заменить текущую подписку?",
+                      "Replace the current subscription?",
+                    ),
+                  )
+                )
+                  await api("assign", {
+                    id: m.id,
+                    plan: Number(e.currentTarget.elements.plan.value),
+                  });
+              }}
+            >
+              <select
+                style={{ width: "auto", margin: 0 }}
+                aria-label={nav.pricing}
+                name="plan"
+                key={m.expires}
+                defaultValue={m.expires > Date.now() ? m.plan : 0}
+              >
+                {data.plans.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+              <button className="chip">{t("Назначить", "Assign")}</button>
+            </form>
+            {m.request !== null && (
+              <div className="row">
+                {data.plans[m.request].name}
+                {[true, false].map((accept) => (
+                  <button
+                    className="chip"
+                    key={String(accept)}
+                    onClick={() => {
+                      if (
+                        confirm(
+                          accept
+                            ? t(
+                                "Подтвердить смену плана?",
+                                "Approve plan change?",
+                              )
+                            : t("Отклонить заявку?", "Reject request?"),
+                        )
+                      )
+                        api("approve", { id: m.id, accept });
+                    }}
+                  >
+                    {accept
+                      ? t("Одобрить", "Approve")
+                      : t("Отклонить", "Reject")}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         ))}
       </div>
-      <h2 id="members">
-        {t("Ученики", "Students")} · {data.members.length}
-      </h2>
-      {data.members.map((m) => (
-        <div className="between panel" key={m.id}>
-          <div>
-            {m.name} · {m.email}
-            <p>{data.plans[m.expires > Date.now() ? m.plan : 0].name}</p>
-          </div>
-          <form
-            className="row"
-            onSubmit={async (e) => {
-              e.preventDefault();
-              if (
-                confirm(
-                  t(
-                    "Заменить текущую подписку?",
-                    "Replace the current subscription?",
-                  ),
-                )
-              )
-                await api("assign", {
-                  id: m.id,
-                  plan: Number(e.currentTarget.elements.plan.value),
-                });
-            }}
-          >
-            <select
-              style={{ width: "auto", margin: 0 }}
-              aria-label={nav.pricing}
-              name="plan"
-              key={m.expires}
-              defaultValue={m.expires > Date.now() ? m.plan : 0}
-            >
-              {data.plans.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-            <button className="chip">{t("Назначить", "Assign")}</button>
-          </form>
-          {m.request !== null && (
-            <div className="row">
-              {data.plans[m.request].name}
-              {[true, false].map((accept) => (
-                <button
-                  className="chip"
-                  key={String(accept)}
-                  onClick={() => {
-                    if (
-                      confirm(
-                        accept
-                          ? t(
-                              "Подтвердить смену плана?",
-                              "Approve plan change?",
-                            )
-                          : t("Отклонить заявку?", "Reject request?"),
-                      )
-                    )
-                      api("approve", { id: m.id, accept });
-                  }}
-                >
-                  {accept ? t("Одобрить", "Approve") : t("Отклонить", "Reject")}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      ))}
     </>
   );
 }
@@ -1225,6 +1355,8 @@ function Community() {
           {!id && (
             <select
               name="topic"
+              key={filter}
+              defaultValue={Math.max(filter, 0)}
               aria-label={t("Тема", "Topic")}
               style={{ width: "auto", margin: 0 }}
             >
@@ -1235,14 +1367,14 @@ function Community() {
               ))}
             </select>
           )}
-          <button className="btn orange">
+          <button className="btn primary">
             {id ? t("Ответить", "Reply") : t("Опубликовать", "Post")}
             <ArrowUpRight />
           </button>
         </div>
       </form>
     ) : (
-      <a className="btn orange" href={url("login?next=community")}>
+      <a className="btn primary" href={url("login?next=community")}>
         {t("Войти для обсуждения", "Log in to join")}
       </a>
     );
@@ -1348,48 +1480,73 @@ function Community() {
   return (
     <div className="community">
       <Title label={nav.community} />
-      {a && (
-        <div className="panel">
-          <div
-            className="banner"
-            style={{ backgroundImage: "url(" + img(a.banner) + ")" }}
-          >
-            <img className="avatar" src={img(a.avatar)} alt="" />
-          </div>
-          <div className="between">
-            <h3>{a.name}</h3>
-            <button onClick={() => view(null)}>
-              <X />
-            </button>
-          </div>
-          <p>{a.bio}</p>
+      <div className="discussion">
+        <div className="rail">
+          {[all, ...topics, ...(me?.admin ? [t("Жалобы", "Reports")] : [])].map(
+            (s, i) => {
+              const k = i === 5 ? -2 : i - 1;
+              return (
+                <button
+                  key={k}
+                  className={"chip " + (filter === k ? "white" : "")}
+                  onClick={() => choose(k)}
+                >
+                  {React.createElement(
+                    [LayoutGrid, MessagesSquare, Image, BookOpen, Shapes, Flag][
+                      i
+                    ],
+                    { size: 17 },
+                  )}
+                  {s}
+                  <span>
+                    {
+                      posts.filter(
+                        (p) =>
+                          !p.parent &&
+                          (k === -1 ||
+                            k === p.topic ||
+                            (k === -2 &&
+                              (p.flags ||
+                                posts.some(
+                                  (x) => x.parent === p.id && x.flags,
+                                )))),
+                      ).length
+                    }
+                  </span>
+                </button>
+              );
+            },
+          )}
         </div>
-      )}
-      <div className="row">
-        {[all, ...topics, ...(me?.admin ? [t("Жалобы", "Reports")] : [])].map(
-          (s, i) => {
-            const k = i === 5 ? -2 : i - 1;
-            return (
-              <button
-                key={k}
-                className={"chip " + (filter === k ? "white" : "")}
-                onClick={() => choose(k)}
+        <div className="stream">
+          {a && (
+            <div className="panel">
+              <div
+                className="banner"
+                style={{ backgroundImage: "url(" + img(a.banner) + ")" }}
               >
-                {s}
-              </button>
-            );
-          },
-        )}
-      </div>
-      <br />
-      {!author && composer()}
-      {list.map(render)}
-      {feed && !list.length && (
-        <div className="empty panel">
-          <Icon n={5} />
-          <h3>{t("Нет публикаций", "No posts yet")}</h3>
+                <img className="avatar" src={img(a.avatar)} alt="" />
+              </div>
+              <div className="between">
+                <h3>{a.name}</h3>
+                <button onClick={() => view(null)}>
+                  <X />
+                </button>
+              </div>
+              <p>{a.bio}</p>
+            </div>
+          )}
+
+          {!author && filter !== -2 && composer()}
+          {list.map(render)}
+          {feed && !list.length && (
+            <div className="empty panel">
+              <Icon n={5} />
+              <h3>{t("Нет публикаций", "No posts yet")}</h3>
+            </div>
+          )}
         </div>
-      )}
+      </div>
     </div>
   );
 }
@@ -1445,31 +1602,13 @@ function Editor() {
   }
   return (
     <>
-      <div className="row">
-        <a className="chip" href="#content">
-          {nav.courses}
-        </a>
-        <a className="chip" href="#map">
-          Roadmap
-        </a>
-        <a className="chip" href="#plans">
-          {nav.pricing}
-        </a>
-        <a className="chip" href="#members">
-          {t("Ученики", "Students")}
-        </a>
-        <a className="chip" href={url("community")}>
-          {t("Модерация", "Moderation")}
-          <ArrowUpRight size={15} />
-        </a>
-      </div>
       <div className="between" id="content">
         <h2>
           {nav.courses} · {courses.length}
         </h2>
         {!current && (
           <button
-            className="btn orange"
+            className="btn primary"
             onClick={() =>
               set({ title: ["", ""], goal: ["", ""], lessons: [], stage: 0 })
             }
@@ -1486,6 +1625,12 @@ function Editor() {
               {tr(c.title)} ·{" "}
               {c.published ? t("Опубликован", "Live") : t("Черновик", "Draft")}
             </strong>
+            {!!c.lessons.length && (
+              <a className="chip" href={url("course/" + c.id)}>
+                {t("Предпросмотр", "Preview")}
+                <ArrowUpRight size={15} />
+              </a>
+            )}
             {!c.published && (
               <button
                 onClick={() =>
@@ -1592,13 +1737,13 @@ function Editor() {
                 ? t("Снять с публикации", "Unpublish")
                 : t("Сохранить черновик", "Save draft")}
             </button>
-            <button className="btn orange" onClick={() => submit(true)}>
+            <button className="btn primary" onClick={() => submit(true)}>
               {t("Опубликовать", "Publish")}
             </button>
           </div>
         </section>
       )}
-      <h2 id="map">Roadmap</h2>
+      <h2 id="map">{nav.roadmap}</h2>
       {data.stages.map((s) => (
         <form
           key={s.id}
