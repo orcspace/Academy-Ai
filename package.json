@@ -1,0 +1,27 @@
+{
+  "name": "academy",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "node server.js",
+    "build": "vite build",
+    "start": "node server.js --production",
+    "admin": "node server.js --admin"
+  },
+  "dependencies": {
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "express": "^5.2.1",
+    "lucide-react": "^0.577.0",
+    "express-rate-limit": "^8.2.1",
+    "@fontsource-variable/manrope": "^5.2.0"
+  },
+  "devDependencies": {
+    "vite": "^8.0.0",
+    "prettier": "^3.8.1"
+  }
+}
